@@ -3,6 +3,7 @@
   "short_name": "Mi Caja",
   "description": "Caja registradora sencilla para pequeños negocios",
   "lang": "es",
+  "id": "./index.html?app=mi-caja",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

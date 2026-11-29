@@ -4,7 +4,7 @@
 //  IMPORTANTE: cada vez que cambies cualquier archivo de la app,
 //  sube el número de VERSION para que los teléfonos se actualicen.
 // ============================================================
-const VERSION = "mi-caja-v8";
+const VERSION = "mi-caja-v10";
 
 const ARCHIVOS = [
   "./",
@@ -26,11 +26,16 @@ self.addEventListener("install", (evento) => {
   self.skipWaiting();
 });
 
-// Activación: borra cachés de versiones anteriores
+// Activación: borra solo las cachés viejas de Mi Caja.
+// (Otras apps del mismo dominio, como el cotizador, guardan las suyas: no se tocan.)
 self.addEventListener("activate", (evento) => {
   evento.waitUntil(
     caches.keys().then((nombres) =>
-      Promise.all(nombres.filter((n) => n !== VERSION).map((n) => caches.delete(n)))
+      Promise.all(
+        nombres
+          .filter((n) => n.startsWith("mi-caja-") && n !== VERSION)
+          .map((n) => caches.delete(n))
+      )
     )
   );
   self.clients.claim();
