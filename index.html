@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Mi Caja</title>
+  <meta name="theme-color" content="#2e7d32">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+  <header>
+    <div class="marca">
+      <h1 id="nombreNegocio">Mi Caja</h1>
+      <span id="fechaHoy"></span>
+    </div>
+    <button id="btnAyuda" class="icono" aria-label="Cómo usar la app">❓</button>
+  </header>
+
+  <main>
+
+    <!-- ========== CAJA ========== -->
+    <section id="vista-caja" class="vista activa">
+
+      <div class="tarjeta">
+        <div class="fila-titulo">
+          <h2 id="tituloCliente">Cliente 1</h2>
+          <button id="btnCierreHoy" class="secundario mini">📄 Cierre de hoy</button>
+        </div>
+        <p id="resumenDia" class="chico"></p>
+
+        <ul id="listaCuenta" class="lista"></ul>
+        <div class="total">Total: <strong id="totalCuenta">$0.00</strong></div>
+
+        <div class="pago">
+          <label class="campo">
+            <span>¿Con cuánto paga? (opcional)</span>
+            <input id="recibido" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$0.00">
+          </label>
+          <div id="cambio"></div>
+        </div>
+
+        <div class="botones">
+          <button id="btnVaciar" class="secundario">Vaciar</button>
+          <button id="btnGuardarCuenta" class="primario">Guardar cuenta</button>
+        </div>
+        <button id="btnFiar" class="fiado ancho">📒 Se lo lleva fiado (vale)</button>
+      </div>
+
+      <div class="tarjeta">
+        <h3>Agregar artículo o servicio</h3>
+        <p class="chico">Para algo que no está en tu lista de productos.</p>
+        <form id="formManual" class="formulario">
+          <input id="manualNombre" type="text" placeholder="Ej. Tomate, Corte de uñas..." required>
+          <input id="manualPrecio" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Precio $" required>
+          <label class="casilla">
+            <input id="manualGuardarInv" type="checkbox"> Guardar también en el inventario
+          </label>
+          <button type="submit" class="primario">Agregar a la cuenta</button>
+        </form>
+      </div>
+
+      <div class="tarjeta">
+        <h3>Mis productos</h3>
+        <input id="buscar" type="search" placeholder="Buscar producto...">
+        <div id="rejillaProductos" class="rejilla"></div>
+      </div>
+
+    </section>
+
+    <!-- ========== INVENTARIO ========== -->
+    <section id="vista-inventario" class="vista">
+      <div class="tarjeta">
+        <h3 id="tituloFormInv">Nuevo producto</h3>
+        <form id="formInventario" class="formulario">
+          <input id="invNombre" type="text" placeholder="Nombre (Coca 600ml, Tomate...)" required>
+          <input id="invPrecio" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Precio $" required>
+          <select id="invTipo">
+            <option value="pieza">Por pieza o servicio</option>
+            <option value="peso">Por peso (el precio es por kilo)</option>
+          </select>
+          <input id="invStock" type="number" step="0.001" min="0" inputmode="decimal" placeholder="Existencia (opcional)">
+          <div class="botones">
+            <button type="button" id="btnCancelarEdicion" class="secundario oculto">Cancelar</button>
+            <button type="submit" class="primario">Guardar producto</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="tarjeta">
+        <h3>Mis productos</h3>
+        <ul id="listaInventario" class="lista"></ul>
+      </div>
+    </section>
+
+    <!-- ========== HISTORIAL ========== -->
+    <section id="vista-historial" class="vista">
+
+      <div id="subHistorial" class="segmento">
+        <button type="button" class="activo" data-sub="ventas">Ventas</button>
+        <button type="button" data-sub="fiados">📒 Fiados <span id="badgeFiados" class="badge"></span></button>
+      </div>
+
+      <div id="panelVentas">
+        <div class="tarjeta filtros-fecha">
+          <strong class="etiqueta-filtro">🔎 Buscar por fecha</strong>
+          <div class="fila-fecha">
+            <label>Día
+              <select id="filtroDia"></select>
+            </label>
+            <label>Mes
+              <select id="filtroMes"></select>
+            </label>
+            <label>Año
+              <select id="filtroAnio"></select>
+            </label>
+          </div>
+          <div id="resumenFiltro" class="resumen-filtro oculto"></div>
+          <div class="botones">
+            <button type="button" id="btnLimpiarFecha" class="secundario oculto">Quitar filtros</button>
+            <button type="button" id="btnReporteMes" class="secundario" disabled>📊 Reporte mensual (PDF)</button>
+          </div>
+          <small id="ayudaReporteMes" class="chico">Elige un mes y un año para generar el reporte mensual.</small>
+        </div>
+        <div id="contenedorHistorial"></div>
+      </div>
+
+      <div id="contenedorFiados" class="oculto">
+        <div id="resumenFiados" class="tarjeta resumen-fiados"></div>
+        <div class="tarjeta">
+          <input id="buscarFiado" type="search" placeholder="Buscar por nombre o nota...">
+          <div id="filtroFiados" class="chips izquierda">
+            <button type="button" class="chip elegido" data-filtro="pendientes">Pendientes</button>
+            <button type="button" class="chip" data-filtro="pagados">Pagados</button>
+            <button type="button" class="chip" data-filtro="todos">Todos</button>
+          </div>
+        </div>
+        <div id="listaFiados"></div>
+      </div>
+
+    </section>
+
+    <!-- ========== AJUSTES ========== -->
+    <section id="vista-ajustes" class="vista">
+
+      <div class="tarjeta">
+        <h3>🏪 Datos de tu negocio</h3>
+        <p class="chico">Aparecen arriba en la app y en el encabezado de tus reportes en PDF.</p>
+        <form id="formConfig" class="formulario">
+          <label class="campo"><span>Nombre del negocio *</span>
+            <input id="cfgNombre" type="text" required maxlength="60" placeholder="Ej. Abarrotes Doña Lupe"></label>
+          <label class="campo"><span>Tipo de negocio</span>
+            <select id="cfgGiro"></select></label>
+          <label class="campo"><span>Encargado o dueño</span>
+            <input id="cfgResponsable" type="text" maxlength="60"></label>
+          <label class="campo"><span>Teléfono</span>
+            <input id="cfgTelefono" type="tel" maxlength="20" placeholder="Ej. 55 1234 5678"></label>
+          <label class="campo"><span>Dirección</span>
+            <input id="cfgDireccion" type="text" maxlength="100"></label>
+          <label class="campo"><span>Mensaje al pie del reporte</span>
+            <input id="cfgMensaje" type="text" maxlength="80" placeholder="Ej. ¡Gracias por su preferencia!"></label>
+          <button type="submit" class="primario">Guardar datos</button>
+        </form>
+      </div>
+
+      <div class="tarjeta">
+        <h3>📖 Ayuda</h3>
+        <div class="formulario">
+          <button id="btnVerGuia" class="secundario">Ver guía de uso</button>
+          <button id="btnEjemplos" class="secundario">Cargar productos de ejemplo</button>
+        </div>
+        <p class="chico">Los productos de ejemplo dependen del tipo de negocio. Sus precios son solo de referencia: edítalos en Inventario.</p>
+      </div>
+
+      <div class="tarjeta">
+        <h3>🎨 Apariencia</h3>
+        <p class="chico">Elige los colores de la app. También se usan en tus reportes en PDF.</p>
+        <div id="selectorTemas" class="temas"></div>
+      </div>
+
+      <div class="tarjeta">
+        <h3>💾 Respaldo de tus datos</h3>
+        <p class="chico">Tus ventas y productos viven solo en este teléfono. Descarga un respaldo de vez en cuando para no perderlos si cambias de teléfono o desinstalas la app.</p>
+        <div class="formulario">
+          <button id="btnRespaldar" class="primario">Descargar respaldo</button>
+          <button id="btnRestaurar" class="secundario">Restaurar un respaldo</button>
+          <input id="archivoRespaldo" type="file" accept=".json,application/json" class="oculto">
+        </div>
+      </div>
+
+      <div class="tarjeta tarjeta-donar">
+        <h3>💛 Apoya este proyecto</h3>
+        <p class="chico">Mi Caja es gratis. Si te ayuda en tu negocio, puedes hacer una donación voluntaria. ¡Gracias por tu apoyo!</p>
+        <button id="btnDonar" class="primario ancho">Donar con PayPal</button>
+      </div>
+
+      <div class="tarjeta">
+        <h3>⚠️ Zona delicada</h3>
+        <button id="btnBorrarTodo" class="peligro ancho">Borrar todos los datos</button>
+      </div>
+
+      <p class="pie-version">Mi Caja · versión 2.4</p>
+    </section>
+
+  </main>
+
+  <nav>
+    <button class="tab activa" data-vista="caja"><i>🛒</i><span>Caja</span></button>
+    <button class="tab" data-vista="inventario"><i>📦</i><span>Inventario</span></button>
+    <button class="tab" data-vista="historial"><i>📅</i><span>Historial</span></button>
+    <button class="tab" data-vista="ajustes"><i>⚙️</i><span>Ajustes</span></button>
+  </nav>
+
+  <div id="aviso" role="status"></div>
+
+  <!-- ================= VENTANAS ================= -->
+
+  <!-- Bienvenida (primera vez) -->
+  <dialog id="dlgBienvenida" class="ventana">
+    <form id="formBienvenida">
+      <div class="ventana-cab">
+        <div class="ventana-icono">🧾</div>
+        <h3>¡Bienvenido a Mi Caja!</h3>
+        <p>Tu caja registradora en el teléfono</p>
+      </div>
+      <div class="ventana-cuerpo formulario">
+        <p class="chico">Cuéntanos de tu negocio para empezar. Podrás cambiarlo después en Ajustes.</p>
+        <label class="campo"><span>Nombre de tu negocio *</span>
+          <input id="bienNombre" type="text" required maxlength="60" placeholder="Ej. Abarrotes Doña Lupe"></label>
+        <label class="campo"><span>¿Qué tipo de negocio es?</span>
+          <select id="bienGiro"></select></label>
+        <label class="casilla">
+          <input id="bienEjemplos" type="checkbox" checked> Cargar productos de ejemplo para empezar
+        </label>
+      </div>
+      <div class="ventana-pie">
+        <button type="submit" class="primario">Comenzar</button>
+        <button type="button" id="btnBienOmitir" class="enlace">Configurar después</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Guía de uso -->
+  <dialog id="dlgGuia" class="ventana">
+    <div class="ventana-cab">
+      <div class="ventana-icono">📖</div>
+      <h3>Cómo usar Mi Caja</h3>
+      <p>En 8 pasos sencillos</p>
+    </div>
+    <div class="ventana-cuerpo">
+      <ol class="pasos">
+        <li><strong>⚙️ Configura tu negocio</strong>
+          <span>En <b>Ajustes</b> escribe el nombre, teléfono y dirección. Salen en tus reportes.</span></li>
+        <li><strong>📦 Agrega tus productos</strong>
+          <span>En <b>Inventario</b> captura el nombre y el precio. Si se vende por peso (tomate, carne), elige "Por peso": el precio es por kilo. La existencia es opcional y se descuenta sola con cada venta.</span></li>
+        <li><strong>🛒 Cobra a cada cliente</strong>
+          <span>En <b>Caja</b> toca los productos para sumarlos. Si algo no está en tu lista, usa "Agregar artículo o servicio". Escribe con cuánto paga el cliente y verás el cambio.</span></li>
+        <li><strong>✅ Guarda la cuenta</strong>
+          <span>Toca <b>Guardar cuenta</b>. Se guarda como Cliente 1, 2, 3... y la numeración empieza de nuevo cada día.</span></li>
+        <li><strong>📒 Si se lo lleva fiado</strong>
+          <span>Arma la cuenta y toca <b>Se lo lleva fiado (vale)</b>. Escribe el nombre de la persona y, si quieres, una nota. Queda en <b>Historial → Fiados</b>, donde puedes registrar abonos o cobrarlo todo cuando pague.</span></li>
+        <li><strong>📅 Revisa tus ventas</strong>
+          <span>En <b>Historial</b> verás cada día, del más reciente al más antiguo. Toca una cuenta para ver su detalle.</span></li>
+        <li><strong>📄 Cierre del día en PDF</strong>
+          <span>Toca <b>PDF</b> junto a un día (o "Cierre de hoy" en Caja) para generar el reporte. Puedes compartirlo por WhatsApp o guardarlo.</span></li>
+        <li><strong>💾 Respalda tus datos</strong>
+          <span>En <b>Ajustes</b> descarga un respaldo de vez en cuando: tus datos viven solo en este teléfono.</span></li>
+      </ol>
+    </div>
+    <div class="ventana-pie">
+      <button id="btnCerrarGuia" class="primario">Entendido</button>
+    </div>
+  </dialog>
+
+  <!-- Cantidad para productos por peso -->
+  <dialog id="dlgCantidad" class="ventana">
+    <form id="formCantidad">
+      <div class="ventana-cab">
+        <div class="ventana-icono">⚖️</div>
+        <h3 id="dlgTitulo">Cantidad</h3>
+        <p id="dlgPrecio"></p>
+      </div>
+      <div class="ventana-cuerpo">
+        <input id="dlgValor" class="entrada-grande" type="number" step="0.001" min="0.001" inputmode="decimal" placeholder="Kilos (ej. 0.5)" required>
+        <div id="dlgAtajos" class="chips">
+          <button type="button" class="chip" data-kilos="0.25">¼ kg</button>
+          <button type="button" class="chip" data-kilos="0.5">½ kg</button>
+          <button type="button" class="chip" data-kilos="1">1 kg</button>
+          <button type="button" class="chip" data-kilos="2">2 kg</button>
+        </div>
+        <div class="subtotal-previo">
+          <small>Subtotal</small>
+          <strong id="dlgSubtotal">$0.00</strong>
+        </div>
+      </div>
+      <div class="ventana-pie">
+        <div class="fila">
+          <button type="button" id="dlgCancelar" class="secundario">Cancelar</button>
+          <button type="submit" class="primario">Agregar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- PDF listo -->
+  <dialog id="dlgPdf" class="ventana">
+    <div class="ventana-cab">
+      <div class="ventana-icono">📄</div>
+      <h3>Reporte listo</h3>
+      <p id="pdfResumen"></p>
+    </div>
+    <div class="ventana-cuerpo">
+      <div class="archivo">
+        <span class="archivo-icono">PDF</span>
+        <div>
+          <strong id="pdfNombre"></strong>
+          <small id="pdfTamano"></small>
+        </div>
+      </div>
+      <p class="chico centrado">Descárgalo o compártelo por WhatsApp, correo u otra app.</p>
+    </div>
+    <div class="ventana-pie">
+      <a id="enlacePDF" class="boton primario" download>⬇️ Descargar</a>
+      <button id="btnCompartir" class="secundario oculto">📤 Compartir</button>
+      <button id="btnCerrarPdf" class="enlace">Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- Preguntas y avisos (reemplazan a los cuadros feos del navegador) -->
+  <dialog id="dlgMensaje" class="ventana">
+    <div class="ventana-cab">
+      <div id="msgIcono" class="ventana-icono">❓</div>
+      <h3 id="msgTitulo"></h3>
+    </div>
+    <div class="ventana-cuerpo">
+      <p id="msgTexto" class="mensaje"></p>
+    </div>
+    <div class="ventana-pie">
+      <div class="fila">
+        <button id="btnMsgCancelar" class="secundario">Cancelar</button>
+        <button id="btnMsgAceptar" class="primario">Aceptar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Donación voluntaria -->
+  <dialog id="dlgDonar" class="ventana">
+    <div class="ventana-cab">
+      <div class="ventana-icono">💛</div>
+      <h3>Apoya Mi Caja</h3>
+      <p>Donación voluntaria con PayPal</p>
+    </div>
+    <div class="ventana-cuerpo">
+      <p class="mensaje">Mi Caja es gratis. Si te ayuda en tu negocio y quieres apoyar a quien la creó, puedes dejar una donación voluntaria. ¡Muchas gracias!</p>
+      <div id="donarMontos" class="chips"></div>
+      <p class="chico centrado">Elige una cantidad (en pesos). Necesitas internet para abrir PayPal.</p>
+    </div>
+    <div class="ventana-pie">
+      <div class="fila">
+        <button id="btnCopiarEnlace" class="secundario">Copiar enlace</button>
+        <button id="btnCerrarDonar" class="primario">Cerrar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Apuntar un fiado (vale) -->
+  <dialog id="dlgFiado" class="ventana ambar">
+    <form id="formFiado">
+      <div class="ventana-cab">
+        <div class="ventana-icono">📒</div>
+        <h3>Apuntar fiado</h3>
+        <p><span id="fiadoResumen"></span> · <strong id="fiadoTotal"></strong></p>
+      </div>
+      <div class="ventana-cuerpo formulario">
+        <label class="campo"><span>¿A quién se le apunta? *</span>
+          <input id="fiadoNombre" type="text" list="listaNombresFiado" required maxlength="50"
+                 placeholder="Ej. Don Pedro" autocomplete="off"></label>
+        <datalist id="listaNombresFiado"></datalist>
+        <label class="campo"><span>Nota (opcional)</span>
+          <input id="fiadoNota" type="text" maxlength="80" placeholder="Ej. moto roja, paga el viernes"></label>
+        <p class="chico">Se guarda en Historial → Fiados hasta que pague.</p>
+      </div>
+      <div class="ventana-pie">
+        <div class="fila">
+          <button type="button" id="btnCancelarFiado" class="secundario">Cancelar</button>
+          <button type="submit" class="primario">Apuntar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Abonar o cobrar un fiado -->
+  <dialog id="dlgAbono" class="ventana ambar">
+    <form id="formAbono">
+      <div class="ventana-cab">
+        <div class="ventana-icono">💵</div>
+        <h3 id="abonoNombre">Abonar</h3>
+        <p id="abonoSaldo"></p>
+      </div>
+      <div class="ventana-cuerpo">
+        <input id="abonoMonto" class="entrada-grande" type="number" step="0.01" min="0.01"
+               inputmode="decimal" placeholder="¿Cuánto paga?" required>
+        <div class="chips">
+          <button type="button" id="abonoTodo" class="chip">Pagar todo</button>
+        </div>
+      </div>
+      <div class="ventana-pie">
+        <div class="fila">
+          <button type="button" id="btnCancelarAbono" class="secundario">Cancelar</button>
+          <button type="submit" class="primario">Registrar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="pdf.js"></script>
+  <script src="reporte.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // Registrar el service worker para que funcione sin internet
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch((error) =>
+          console.error("No se pudo registrar el service worker", error)
+        );
+      });
+    }
+  </script>
+</body>
+</html>
