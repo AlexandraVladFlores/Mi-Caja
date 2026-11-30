@@ -4,7 +4,7 @@
 //  IMPORTANTE: cada vez que cambies cualquier archivo de la app,
 //  sube el número de VERSION para que los teléfonos se actualicen.
 // ============================================================
-const VERSION = "mi-caja-v10";
+const VERSION = "mi-caja-v14";
 
 const ARCHIVOS = [
   "./",
@@ -13,6 +13,8 @@ const ARCHIVOS = [
   "./pdf.js",
   "./reporte.js",
   "./app.js",
+  "./informes.js",
+  "./negocio.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png"

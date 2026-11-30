@@ -25,12 +25,14 @@
     <!-- ========== CAJA ========== -->
     <section id="vista-caja" class="vista activa">
 
+      <div id="heroDia" class="hero"></div>
+
       <div class="tarjeta">
         <div class="fila-titulo">
           <h2 id="tituloCliente">Cliente 1</h2>
           <button id="btnCierreHoy" class="secundario mini">📄 Cierre de hoy</button>
         </div>
-        <p id="resumenDia" class="chico"></p>
+        <p id="resumenDia" class="chico oculto"></p>
 
         <ul id="listaCuenta" class="lista"></ul>
         <div class="total">Total: <strong id="totalCuenta">$0.00</strong></div>
@@ -83,6 +85,7 @@
             <option value="peso">Por peso (el precio es por kilo)</option>
           </select>
           <input id="invStock" type="number" step="0.001" min="0" inputmode="decimal" placeholder="Existencia (opcional)">
+          <input id="invMinimo" type="number" step="0.001" min="0" inputmode="decimal" placeholder="Avisarme cuando queden... (opcional, ej. 5)">
           <div class="botones">
             <button type="button" id="btnCancelarEdicion" class="secundario oculto">Cancelar</button>
             <button type="submit" class="primario">Guardar producto</button>
@@ -139,6 +142,153 @@
           </div>
         </div>
         <div id="listaFiados"></div>
+      </div>
+
+    </section>
+
+    <!-- ========== MÁS: gastos, resurtido, corte y citas ========== -->
+    <section id="vista-mas" class="vista">
+
+      <div id="masInicio">
+        <h2 class="titulo-seccion">Tu negocio</h2>
+        <p class="chico subtitulo-seccion">Herramientas para llevar mejor tus cuentas.</p>
+        <div class="hub">
+          <button type="button" class="hub-tarjeta acc-gastos" data-panel="gastos">
+            <span class="hub-icono">💸</span><strong>Gastos y ganancia</strong><small id="hubGastos"></small>
+          </button>
+          <button type="button" class="hub-tarjeta acc-resurtir" data-panel="resurtir">
+            <span class="hub-icono">🛍️</span><strong>Por resurtir</strong><small id="hubResurtir"></small>
+            <span id="badgeResurtir" class="badge"></span>
+          </button>
+          <button type="button" class="hub-tarjeta acc-corte" data-panel="corte">
+            <span class="hub-icono">🧮</span><strong>Corte de caja</strong><small id="hubCorte"></small>
+          </button>
+          <button type="button" class="hub-tarjeta acc-citas" data-panel="citas">
+            <span class="hub-icono">🗓️</span><strong>Agenda de citas</strong><small id="hubCitas"></small>
+            <span id="badgeCitas" class="badge"></span>
+          </button>
+          <button type="button" class="hub-tarjeta ancho acc-informes" data-panel="informes">
+            <span class="hub-icono">📊</span>
+            <span class="hub-texto"><strong>Informes y gráficas</strong><small id="hubInformes"></small></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Gastos y ganancia -->
+      <div id="panelGastos" class="panel-mas acc-gastos oculto">
+        <button type="button" class="volver" data-volver>← Tu negocio</button>
+        <h2 class="titulo-panel">💸 Gastos y ganancia</h2>
+        <div class="tarjeta">
+          <div class="fila-fecha dos">
+            <label>Mes <select id="gastoMes"></select></label>
+            <label>Año <select id="gastoAnio"></select></label>
+          </div>
+        </div>
+        <div id="resumenGanancia" class="tarjeta ganancia-card"></div>
+        <div id="desgloseGastos" class="tarjeta oculto"></div>
+        <div class="botones">
+          <button type="button" id="btnNuevoGasto" class="primario">➕ Anotar gasto</button>
+          <button type="button" id="btnPdfMes" class="secundario">📄 Reporte del mes</button>
+        </div>
+        <h3 class="subtitulo-lista">Gastos del mes</h3>
+        <div id="listaGastos"></div>
+      </div>
+
+      <!-- Informes y gráficas -->
+      <div id="panelInformes" class="panel-mas acc-informes oculto">
+        <button type="button" class="volver" data-volver>← Tu negocio</button>
+        <h2 class="titulo-panel">📊 Informes y gráficas</h2>
+        <div class="tarjeta">
+          <div class="fila-fecha dos">
+            <label>Mes <select id="informeMes"></select></label>
+            <label>Año <select id="informeAnio"></select></label>
+          </div>
+        </div>
+
+        <div id="informeResumen" class="informe-tiles"></div>
+
+        <div class="tarjeta grafica">
+          <h3>Ventas por día</h3>
+          <p class="chico">Toca una barra para ver el detalle de ese día.</p>
+          <div id="lecturaDias" class="lectura oculto"></div>
+          <div id="graficaDias"></div>
+          <div id="tablaDias"></div>
+        </div>
+
+        <div id="tarjetaDona" class="tarjeta grafica oculto">
+          <h3>Gastos por tipo</h3>
+          <div class="dona-caja">
+            <div id="graficaDona" class="dona"></div>
+            <ul id="leyendaDona" class="leyenda-dona"></ul>
+          </div>
+        </div>
+
+        <div class="tarjeta grafica">
+          <h3>Productos más vendidos</h3>
+          <p class="chico">Los 10 que más dinero dejaron este mes.</p>
+          <div id="graficaTop"></div>
+        </div>
+
+        <div id="tarjetaBajos" class="tarjeta grafica oculto">
+          <h3>Menor movimiento</h3>
+          <p class="chico">Productos de tu inventario que casi no se vendieron este mes.</p>
+          <div id="listaBajos"></div>
+        </div>
+
+        <button type="button" id="btnPdfInforme" class="primario ancho">📄 Descargar reporte del mes (PDF)</button>
+      </div>
+
+      <!-- Por resurtir -->
+      <div id="panelResurtir" class="panel-mas acc-resurtir oculto">
+        <button type="button" class="volver" data-volver>← Tu negocio</button>
+        <h2 class="titulo-panel">🛍️ Por resurtir</h2>
+        <div id="resumenResurtir" class="tarjeta"></div>
+        <div id="accionesResurtir" class="botones">
+          <button type="button" id="btnCopiarLista" class="secundario">📋 Copiar lista</button>
+          <button type="button" id="btnListaWhatsApp" class="primario">💬 Enviar por WhatsApp</button>
+        </div>
+        <div id="listaResurtir"></div>
+      </div>
+
+      <!-- Corte de caja -->
+      <div id="panelCorte" class="panel-mas acc-corte oculto">
+        <button type="button" class="volver" data-volver>← Tu negocio</button>
+        <h2 class="titulo-panel">🧮 Corte de caja</h2>
+        <div class="tarjeta">
+          <p class="chico">Cuenta el dinero de la caja y compáralo con lo que debería haber hoy.</p>
+          <div class="formulario">
+            <label class="campo"><span>Fondo inicial (con cuánto abriste la caja)</span>
+              <input id="corteFondo" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$0.00"></label>
+            <label class="campo"><span>Cobrado con tarjeta o transferencia hoy (opcional)</span>
+              <input id="corteOtros" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$0.00"></label>
+          </div>
+          <div id="corteEsperado" class="desglose"></div>
+        </div>
+        <div class="tarjeta">
+          <h3>💵 Cuenta tu efectivo</h3>
+          <p class="chico">Escribe cuántos billetes y monedas hay de cada uno, o directamente el total.</p>
+          <div id="denominaciones" class="denoms"></div>
+          <label class="campo"><span>Total contado</span>
+            <input id="corteContado" class="entrada-grande" type="number" step="0.01" min="0" inputmode="decimal" placeholder="$0.00"></label>
+          <div id="corteResultado" class="resultado-corte"></div>
+          <label class="campo"><span>Nota (opcional)</span>
+            <input id="corteNota" type="text" maxlength="80" placeholder="Ej. se pagó al proveedor"></label>
+          <div class="botones">
+            <button type="button" id="btnLimpiarCorte" class="secundario">Limpiar</button>
+            <button type="button" id="btnGuardarCorte" class="primario">Guardar corte</button>
+          </div>
+        </div>
+        <h3 class="subtitulo-lista">Cortes anteriores</h3>
+        <div id="listaCortes"></div>
+      </div>
+
+      <!-- Agenda de citas -->
+      <div id="panelCitas" class="panel-mas acc-citas oculto">
+        <button type="button" class="volver" data-volver>← Tu negocio</button>
+        <h2 class="titulo-panel">🗓️ Agenda de citas</h2>
+        <button type="button" id="btnNuevaCita" class="primario ancho">➕ Nueva cita</button>
+        <div id="filtroCitas" class="chips izquierda"></div>
+        <div id="listaCitas"></div>
       </div>
 
     </section>
@@ -202,7 +352,7 @@
         <button id="btnBorrarTodo" class="peligro ancho">Borrar todos los datos</button>
       </div>
 
-      <p class="pie-version">Mi Caja · versión 2.4</p>
+      <p class="pie-version">Mi Caja · versión 3.0</p>
     </section>
 
   </main>
@@ -211,6 +361,7 @@
     <button class="tab activa" data-vista="caja"><i>🛒</i><span>Caja</span></button>
     <button class="tab" data-vista="inventario"><i>📦</i><span>Inventario</span></button>
     <button class="tab" data-vista="historial"><i>📅</i><span>Historial</span></button>
+    <button class="tab" data-vista="mas"><i>🧰</i><span>Más</span><b id="puntoMas" class="punto oculto"></b></button>
     <button class="tab" data-vista="ajustes"><i>⚙️</i><span>Ajustes</span></button>
   </nav>
 
@@ -248,7 +399,7 @@
     <div class="ventana-cab">
       <div class="ventana-icono">📖</div>
       <h3>Cómo usar Mi Caja</h3>
-      <p>En 8 pasos sencillos</p>
+      <p>En 9 pasos sencillos</p>
     </div>
     <div class="ventana-cuerpo">
       <ol class="pasos">
@@ -266,6 +417,8 @@
           <span>En <b>Historial</b> verás cada día, del más reciente al más antiguo. Toca una cuenta para ver su detalle.</span></li>
         <li><strong>📄 Cierre del día en PDF</strong>
           <span>Toca <b>PDF</b> junto a un día (o "Cierre de hoy" en Caja) para generar el reporte. Puedes compartirlo por WhatsApp o guardarlo.</span></li>
+        <li><strong>🧰 Más herramientas</strong>
+          <span>En <b>Más</b> anota tus <b>gastos</b> y mira tu ganancia, consulta qué <b>resurtir</b>, haz el <b>corte de caja</b>, agenda <b>citas</b> con recordatorio por WhatsApp y revisa tus <b>informes con gráficas</b>.</span></li>
         <li><strong>💾 Respalda tus datos</strong>
           <span>En <b>Ajustes</b> descarga un respaldo de vez en cuando: tus datos viven solo en este teléfono.</span></li>
       </ol>
@@ -416,9 +569,93 @@
     </form>
   </dialog>
 
+  <!-- Anotar un gasto -->
+  <dialog id="dlgGasto" class="ventana acc acc-gastos">
+    <form id="formGasto">
+      <div class="ventana-cab">
+        <div class="ventana-icono">💸</div>
+        <h3>Anotar gasto</h3>
+        <p>Lo que gastaste en el negocio</p>
+      </div>
+      <div class="ventana-cuerpo formulario">
+        <label class="campo"><span>¿En qué fue? *</span>
+          <input id="gastoConcepto" type="text" list="listaConceptos" required maxlength="60"
+                 placeholder="Ej. Renta del local" autocomplete="off"></label>
+        <datalist id="listaConceptos"></datalist>
+        <label class="campo"><span>Tipo de gasto</span>
+          <select id="gastoCategoria"></select></label>
+        <label class="campo"><span>Monto *</span>
+          <input id="gastoMonto" class="entrada-grande" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="$0.00" required></label>
+        <label class="campo"><span>Fecha</span>
+          <input id="gastoFecha" type="date" required></label>
+      </div>
+      <div class="ventana-pie">
+        <div class="fila">
+          <button type="button" id="btnCancelarGasto" class="secundario">Cancelar</button>
+          <button type="submit" class="primario">Guardar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ya resurtí un producto -->
+  <dialog id="dlgResurtir" class="ventana acc acc-resurtir">
+    <form id="formResurtir">
+      <div class="ventana-cab">
+        <div class="ventana-icono">🛍️</div>
+        <h3 id="resNombre">Resurtir</h3>
+        <p id="resActual"></p>
+      </div>
+      <div class="ventana-cuerpo">
+        <label class="campo"><span>¿Cuánto compraste? (se suma a la existencia)</span>
+          <input id="resCantidad" class="entrada-grande" type="number" step="0.001" min="0.001" inputmode="decimal" placeholder="Cantidad" required></label>
+      </div>
+      <div class="ventana-pie">
+        <div class="fila">
+          <button type="button" id="btnCancelarRes" class="secundario">Cancelar</button>
+          <button type="submit" class="primario">Sumar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Nueva cita -->
+  <dialog id="dlgCita" class="ventana acc acc-citas">
+    <form id="formCita">
+      <div class="ventana-cab">
+        <div class="ventana-icono">🗓️</div>
+        <h3 id="citaTitulo">Nueva cita</h3>
+        <p>Agenda a tu cliente</p>
+      </div>
+      <div class="ventana-cuerpo formulario">
+        <label class="campo"><span>Nombre del cliente *</span>
+          <input id="citaNombre" type="text" required maxlength="50" placeholder="Ej. Ana Pérez" autocomplete="off"></label>
+        <label class="campo"><span>Teléfono (para el recordatorio por WhatsApp)</span>
+          <input id="citaTelefono" type="tel" maxlength="20" inputmode="tel" placeholder="Ej. 55 1234 5678"></label>
+        <label class="campo"><span>Servicio</span>
+          <input id="citaServicio" type="text" list="listaServicios" maxlength="60" placeholder="Ej. Manicure" autocomplete="off"></label>
+        <datalist id="listaServicios"></datalist>
+        <div class="fila-dos">
+          <label class="campo"><span>Fecha *</span><input id="citaFecha" type="date" required></label>
+          <label class="campo"><span>Hora *</span><input id="citaHora" type="time" required></label>
+        </div>
+        <label class="campo"><span>Nota (opcional)</span>
+          <input id="citaNota" type="text" maxlength="80" placeholder="Ej. trae su diseño"></label>
+      </div>
+      <div class="ventana-pie">
+        <div class="fila">
+          <button type="button" id="btnCancelarCita" class="secundario">Cancelar</button>
+          <button type="submit" class="primario">Guardar</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <script src="pdf.js"></script>
   <script src="reporte.js"></script>
   <script src="app.js"></script>
+  <script src="informes.js"></script>
+  <script src="negocio.js"></script>
   <script>
     // Registrar el service worker para que funcione sin internet
     if ("serviceWorker" in navigator) {

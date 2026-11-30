@@ -269,6 +269,7 @@ function crearReporteDia(datos) {
 //    ventas:   todas las cuentas del mes
 //    dias:     [{ texto: "Sábado 28", cuentas, total }]  (solo días con ventas)
 //    fiado:    { personas: [{ nombre, apuntado, cobrado }], apuntado, cobrado, pendiente }
+//    finanzas: { ventas, cobros, ingresos, totalGastos, ganancia, porCategoria: [{ nombre, monto }] }
 //  }
 // ============================================================
 function crearReporteMes(datos) {
@@ -368,6 +369,173 @@ function crearReporteMes(datos) {
     if (y + 70 > LIMITE_Y) { doc.nuevaPagina(); y = 50; }
     iniciarTabla(tabla.titulo, tabla.columnas);
   }
+
+  // ---------- Ayudas para las gráficas ----------
+  const inf = datos.informe;
+  // Mezcla un color con blanco: t=0 blanco, t=1 el color original
+  function aclarar(hex, t) {
+    const n = parseInt(hex.slice(1), 16);
+    const mezcla = (c) => Math.round(255 + (c - 255) * t).toString(16).padStart(2, "0");
+    return "#" + mezcla(n >> 16) + mezcla((n >> 8) & 255) + mezcla(n & 255);
+  }
+  // Pasa a una hoja nueva si lo que sigue ya no cabe
+  function espacio(alto) {
+    if (y + alto > LIMITE_Y) { doc.nuevaPagina(); y = 50; }
+  }
+  function tituloGrafica(titulo, subtitulo) {
+    doc.texto(MARGEN, y, titulo, { tam: 13, negrita: true });
+    doc.texto(MARGEN, y + 14, subtitulo, { tam: 9, color: GRIS });
+    y += 26;
+  }
+  const abreviar = (v) => (v >= 10000 ? (Math.round(v / 100) / 10) + "K" : v.toLocaleString("en-US"));
+
+  // ---------- Gráfica: ventas por día (barras) ----------
+  function dibujarGraficaDias() {
+    if (!inf || !inf.mejor) return;
+    espacio(240);
+    y += 8;
+    tituloGrafica("Ventas por día", "Cada barra es un día del mes. La más oscura es el mejor día.");
+    const ALTO = 130, x0 = MARGEN + 38, ancho = DERECHA - x0;
+    const arriba = y + 12, base = arriba + ALTO;
+    const maximo = Math.max(...inf.dias.map((d) => d.total));
+    const esc = escalaBonita(maximo);
+
+    // Líneas guía finas y valores del eje
+    for (let v = 0; v <= esc.tope + 0.001; v += esc.paso) {
+      const yy = base - (v / esc.tope) * ALTO;
+      doc.linea(x0, yy, DERECHA, yy, v === 0 ? "#b5b5b5" : "#e4e4e4", v === 0 ? 0.8 : 0.5);
+      doc.texto(x0 - 6, yy + 3, "$" + abreviar(v), { tam: 7.5, color: GRIS, alinear: "der" });
+    }
+    // Barras
+    const hueco = ancho / inf.dias.length;
+    const anchoBarra = Math.min(hueco * 0.62, 12);
+    inf.dias.forEach((d, i) => {
+      const alto = (d.total / esc.tope) * ALTO;
+      if (alto < 0.8) return;
+      const x = x0 + hueco * i + (hueco - anchoBarra) / 2;
+      const esMejor = d.dia === inf.mejor.dia;
+      doc.rectanguloRedondo(x, base - alto, anchoBarra, alto, Math.min(3, anchoBarra / 2),
+        esMejor ? PRINCIPAL : aclarar(PRINCIPAL, 0.42), { si: true, sd: true });
+    });
+    // Línea punteada del promedio
+    const yProm = base - (inf.promedioDia / esc.tope) * ALTO;
+    doc.linea(x0, yProm, DERECHA, yProm, "#555555", 0.75, true);
+    // Leyenda del promedio arriba a la derecha (no tapa las barras)
+    doc.linea(DERECHA - 118, arriba - 14, DERECHA - 104, arriba - 14, "#555555", 0.75, true);
+    doc.texto(DERECHA, arriba - 11, "promedio " + pesos(inf.promedioDia), { tam: 7.5, color: "#555555", alinear: "der" });
+    // Valor del mejor día
+    const iMejor = inf.mejor.dia - 1;
+    const xMejor = x0 + hueco * iMejor + hueco / 2;
+    const altoMejor = (inf.mejor.total / esc.tope) * ALTO;
+    doc.texto(Math.min(xMejor, DERECHA - 22), base - altoMejor - 4, pesos(inf.mejor.total),
+      { tam: 7.5, negrita: true, alinear: "centro" });
+    // Números de día debajo
+    const marcas = [1, 5, 10, 15, 20, 25, inf.dias.length];
+    marcas.forEach((n, k) => {
+      if (k === marcas.length - 1 && inf.dias.length - 25 < 3) return;
+      doc.texto(x0 + hueco * (n - 1) + hueco / 2, base + 12, String(n), { tam: 7.5, color: GRIS, alinear: "centro" });
+    });
+    y = base + 44;
+  }
+
+  // ---------- Gráfica: gastos por tipo (dona con leyenda) ----------
+  function dibujarDona(fin) {
+    const trozos = fin.porCategoria.filter((c) => c.monto > 0);
+    if (trozos.length === 0) return;
+    espacio(60 + Math.max(150, trozos.length * 22 + 40));
+    tituloGrafica("Gastos por tipo", "Cómo se repartió lo que gastaste este mes.");
+    const R = 66, r = 42, cx = MARGEN + 80, cy = y + 76;
+    let angulo = -Math.PI / 2;
+    trozos.forEach((c) => {
+      const parte = (c.monto / fin.totalGastos) * Math.PI * 2;
+      // Un pequeño hueco blanco separa cada trozo
+      const hueco = trozos.length > 1 ? 0.03 : 0;
+      doc.sectorAnillo(cx, cy, r, R, angulo + hueco, angulo + parte - hueco, c.color || "#257de0");
+      angulo += parte;
+    });
+    doc.texto(cx, cy - 2, "Total", { tam: 8, color: GRIS, alinear: "centro" });
+    doc.texto(cx, cy + 12, pesos(fin.totalGastos), { tam: 10, negrita: true, alinear: "centro" });
+    // Leyenda: color, nombre, porcentaje e importe
+    const lx = MARGEN + 190;
+    let ly = cy - (trozos.length * 22) / 2 + 4;
+    trozos.forEach((c) => {
+      doc.rectanguloRedondo(lx, ly - 8, 10, 10, 2.5, c.color || "#257de0", { si: true, sd: true, ii: true, id: true });
+      doc.texto(lx + 18, ly, doc.recortar(c.nombre.replace(/^[^A-Za-zÁÉÍÓÚáéíóúÑñ]+/, ""), 10, false, 170), { tam: 10 });
+      doc.texto(DERECHA - 78, ly, Math.round((c.monto / fin.totalGastos) * 100) + "%", { tam: 10, color: GRIS, alinear: "der" });
+      doc.texto(DERECHA - 8, ly, pesos(c.monto), { tam: 10, negrita: true, alinear: "der" });
+      ly += 22;
+    });
+    y = Math.max(cy + R, ly) + 24;
+  }
+
+  // ---------- Ranking: productos más vendidos (barras horizontales) ----------
+  function dibujarTop() {
+    if (!inf || inf.top.length === 0) return;
+    espacio(56 + inf.top.length * 24);
+    tituloGrafica("Productos más vendidos", "Los " + inf.top.length + " que más dinero dejaron este mes.");
+    const xNombre = MARGEN + 22, xBarra = MARGEN + 170, anchoMax = 200;
+    const mayor = inf.top[0].importe || 1;
+    inf.top.forEach((p, i) => {
+      const yy = y + i * 24;
+      doc.texto(MARGEN + 8, yy + 9, String(i + 1), { tam: 9, color: GRIS, alinear: "centro" });
+      doc.texto(xNombre, yy + 9, doc.recortar(p.nombre, 10, false, 140), { tam: 10 });
+      doc.rectanguloRedondo(xBarra, yy + 1, anchoMax, 10, 3, FONDO, { si: true, sd: true, ii: true, id: true });
+      const ancho = Math.max(6, (p.importe / mayor) * anchoMax);
+      doc.rectanguloRedondo(xBarra, yy + 1, ancho, 10, 3, i === 0 ? PRINCIPAL : aclarar(PRINCIPAL, 0.6),
+        { sd: true, id: true });
+      doc.texto(DERECHA - 70, yy + 9, cantidadTexto(p.cantidad, p.tipo) + (p.tipo === "peso" ? "" : " pzas"),
+        { tam: 8.5, color: GRIS, alinear: "der" });
+      doc.texto(DERECHA - 8, yy + 9, pesos(p.importe), { tam: 10, negrita: true, alinear: "der" });
+    });
+    y += inf.top.length * 24 + 22;
+  }
+
+  // ---------- Productos de menor movimiento ----------
+  function dibujarBajos() {
+    if (!inf || inf.bajos.length === 0 || ventas.length === 0) return;
+    espacio(56 + inf.bajos.length * 20);
+    tituloGrafica("Menor movimiento", "Productos de tu inventario que casi no se vendieron este mes.");
+    inf.bajos.forEach((p, i) => {
+      const yy = y + i * 20;
+      doc.rectangulo(MARGEN, yy, DERECHA - MARGEN, 18, i % 2 === 0 ? FONDO : "#ffffff");
+      doc.texto(MARGEN + 8, yy + 13, doc.recortar(p.nombre, 10, false, 260), { tam: 10 });
+      const detalle = p.cantidad > 0 ? cantidadTexto(p.cantidad, p.tipo) + (p.tipo === "peso" ? "" : " pzas") + "  ·  " + pesos(p.importe) : "Sin ventas";
+      doc.texto(DERECHA - 8, yy + 13, detalle, { tam: 9.5, color: p.cantidad > 0 ? "#222222" : GRIS, alinear: "der" });
+    });
+    y += inf.bajos.length * 20 + 26;
+  }
+
+  dibujarGraficaDias();
+
+  // ---------- Ganancia del mes: ingresos menos gastos ----------
+  const fin = datos.finanzas;
+  if (fin && fin.totalGastos > 0) {
+    const tablaResultado = {
+      titulo: "Resultado del mes",
+      columnas: [
+        { x: MARGEN + 8, titulo: "Concepto", ancho: 300 },
+        { x: DERECHA - 8, titulo: "Importe", alinear: "der" }
+      ]
+    };
+    empezarTabla(tablaResultado);
+    fila(tablaResultado, ["Ventas", pesos(fin.ventas)]);
+    fila(tablaResultado, ["Fiados cobrados", pesos(fin.cobros)]);
+    fila(tablaResultado, ["Gastos", "- " + pesos(fin.totalGastos)]);
+    // Franja con la ganancia (o pérdida) final
+    if (y + 30 > LIMITE_Y) { doc.nuevaPagina(); y = 50; }
+    doc.rectangulo(MARGEN, y, DERECHA - MARGEN, 26, PRINCIPAL);
+    doc.texto(MARGEN + 8, y + 17, fin.ganancia >= 0 ? "Ganancia del mes" : "Perdida del mes",
+      { tam: 11, negrita: true, color: "#ffffff" });
+    doc.texto(DERECHA - 8, y + 17, pesos(Math.abs(fin.ganancia)),
+      { tam: 12, negrita: true, color: "#ffffff", alinear: "der" });
+    y += 26 + 26;
+
+    dibujarDona(fin);
+    y += 26;
+  }
+
+  dibujarTop();
+  dibujarBajos();
 
   if (dias.length > 0) {
     const tablaDias = {

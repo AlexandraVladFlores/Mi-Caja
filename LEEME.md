@@ -1,4 +1,4 @@
-# Mi Caja (versión 2.4)
+# Mi Caja (versión 3)
 
 Caja registradora para pequeños negocios: abarrotes, talleres, salones de uñas, etc.
 Funciona sin internet y se instala en el teléfono como app (PWA).
@@ -8,9 +8,11 @@ Funciona sin internet y se instala en el teléfono como app (PWA).
 |---|---|
 | `index.html` | Pantallas de la app |
 | `estilos.css` | Diseño |
-| `app.js` | Lógica: caja, inventario, historial, ajustes, respaldo |
+| `app.js` | Lógica: caja, inventario, historial, fiados, ajustes, respaldo |
+| `informes.js` | Informes y gráficas: barras por día, dona de gastos y ranking de productos (pantalla y PDF) |
+| `negocio.js` | Lógica de la pestaña **Más**: gastos, por resurtir, corte de caja y citas |
 | `pdf.js` | Generador de PDF (sin librerías, funciona sin internet) |
-| `reporte.js` | Diseño del reporte de ventas del día |
+| `reporte.js` | Diseño de los reportes en PDF (día y mes) |
 | `manifest.json`, `sw.js` | Instalación y modo sin internet |
 | `icon-192.png`, `icon-512.png` | Iconos de la app |
 
@@ -46,6 +48,13 @@ Sube el número de `VERSION` en `sw.js` (por ejemplo `mi-caja-v3`). Si no, los t
 - En **Historial → Ventas** hay tres listas: **Día, Mes y Año**. Se pueden combinar (por ejemplo, solo el mes, o un día exacto) y arriba se ve cuántas cuentas y cuánto suman. **Quitar filtros** regresa a todo.
 - Al elegir **mes y año** se activa **📊 Reporte mensual (PDF)**: total, cuentas, mejor día, ventas por día, productos vendidos y los fiados del mes (aparte del total vendido).
 
+## Pestaña "Más" (versión 3)
+
+- **💸 Gastos y ganancia:** anota renta, luz, mercancía, etc. Muestra *ingresos (ventas + fiados cobrados) − gastos = ganancia* del mes, con barras por tipo de gasto. El **reporte mensual en PDF** ahora incluye el resultado del mes y los gastos por tipo.
+- **🛍️ Por resurtir:** avisa qué productos con existencia están en su mínimo (por defecto 5 piezas o 2 kg; se cambia en Inventario → "Avisarme cuando queden…"). **Ya lo compré** suma la existencia; la lista se copia o se manda por WhatsApp.
+- **🧮 Corte de caja:** fondo inicial + ventas + fiados cobrados − gastos − tarjeta/transferencia = lo que debe haber. Se cuenta con billetes y monedas y dice si cuadra, sobra o falta. Se guarda un historial de cortes.
+- **🗓️ Agenda de citas:** Hoy / Próximas / Anteriores. Cada cita puede mandar un recordatorio por WhatsApp (teléfonos de 10 dígitos llevan la lada 52 de México), marcarse como atendida, editarse o eliminarse.
+
 ## Ventanas y donaciones
 - Todas las ventanas comparten el mismo diseño (encabezado con el color del tema, animación suave) y no dependen de internet ni de librerías externas. Las preguntas de confirmación y los avisos usan la función `preguntar()` de `app.js`, en lugar de los cuadros feos del navegador. Las de borrar son rojas.
 - El apartado **Apoya este proyecto** (en Ajustes) abre `paypal.me/LauraAlexandra97`. Para cambiar el usuario o los montos sugeridos, edita `PAYPAL_USUARIO` y `MONTOS_DONACION` al inicio de `app.js`. Abrir PayPal sí necesita internet.
@@ -53,3 +62,12 @@ Sube el número de `VERSION` en `sw.js` (por ejemplo `mi-caja-v3`). Si no, los t
 ## Notas
 - Los datos viven en el teléfono (localStorage). Se pierden si se desinstala la app o se borran los datos del navegador, por eso existe el botón **Descargar respaldo** en Ajustes.
 - Para un APK real en lugar de PWA se puede envolver esta misma carpeta con **Capacitor** (`npx cap init`, poner los archivos en `www/`, `npx cap add android`, `npx cap sync`, y compilar en Android Studio).
+
+## Informes y gráficas
+En **Más → Informes y gráficas** eliges mes y año y ves:
+- **Ventas por día**: barras (toca una para ver el detalle), línea punteada del promedio.
+- **Gastos por tipo**: dona con leyenda; cada tipo de gasto tiene siempre el mismo color.
+- **Productos más vendidos**: Top 10 con barras, y **Menor movimiento** (productos casi sin ventas).
+- Botón **Descargar reporte del mes (PDF)**: el PDF incluye las mismas gráficas.
+
+Al subir a GitHub recuerda incluir el archivo nuevo `informes.js` y el `sw.js` (v13).

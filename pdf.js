@@ -98,11 +98,67 @@ function crearDocumentoPDF() {
     );
   }
 
-  function linea(x1, y1, x2, y2, col = "#cccccc", grosor = 0.5) {
+  function linea(x1, y1, x2, y2, col = "#cccccc", grosor = 0.5, punteada = false) {
     agregar(
-      `${color(col)} RG ${grosor} w ${x1.toFixed(2)} ${(ALTO - y1).toFixed(2)} m ` +
-      `${x2.toFixed(2)} ${(ALTO - y2).toFixed(2)} l S`
+      `q ${punteada ? "[3 3] 0 d " : ""}${color(col)} RG ${grosor} w ${x1.toFixed(2)} ${(ALTO - y1).toFixed(2)} m ` +
+      `${x2.toFixed(2)} ${(ALTO - y2).toFixed(2)} l S Q`
     );
+  }
+
+  // Figura cerrada a partir de puntos [x, y] (y medida desde arriba)
+  function trazo(puntos) {
+    return puntos
+      .map((pt, i) => `${pt[0].toFixed(2)} ${(ALTO - pt[1]).toFixed(2)} ${i === 0 ? "m" : "l"}`)
+      .join(" ") + " h";
+  }
+
+  // Relleno de una figura; con "borde" se dibuja también el contorno (sirve de separación blanca)
+  function poligono(puntos, relleno, borde, grosor = 1.5) {
+    if (borde) agregar(`${color(relleno)} rg ${color(borde)} RG ${grosor} w ${trazo(puntos)} B`);
+    else agregar(`${color(relleno)} rg ${trazo(puntos)} f`);
+  }
+
+  // Rectángulo con las esquinas que se elijan redondeadas:
+  // esquinas = { si: sup. izquierda, sd: sup. derecha, ii: inf. izquierda, id: inf. derecha }
+  function rectanguloRedondo(x, y, ancho, alto, radio, relleno, esquinas = {}) {
+    const r = Math.max(0, Math.min(radio, ancho / 2, alto / 2));
+    const k = 0.5523 * r; // constante de la curva de Bézier para un cuarto de círculo
+    const e = { si: false, sd: false, ii: false, id: false, ...esquinas };
+    const P = (px, py) => `${px.toFixed(2)} ${(ALTO - py).toFixed(2)}`;
+    let d = `${P(x + (e.si ? r : 0), y)} m ${P(x + ancho - (e.sd ? r : 0), y)} l `;
+    if (e.sd) d += `${P(x + ancho - r + k, y)} ${P(x + ancho, y + r - k)} ${P(x + ancho, y + r)} c `;
+    d += `${P(x + ancho, y + alto - (e.id ? r : 0))} l `;
+    if (e.id) d += `${P(x + ancho, y + alto - r + k)} ${P(x + ancho - r + k, y + alto)} ${P(x + ancho - r, y + alto)} c `;
+    d += `${P(x + (e.ii ? r : 0), y + alto)} l `;
+    if (e.ii) d += `${P(x + r - k, y + alto)} ${P(x, y + alto - r + k)} ${P(x, y + alto - r)} c `;
+    d += `${P(x, y + (e.si ? r : 0))} l `;
+    if (e.si) d += `${P(x, y + r - k)} ${P(x + r - k, y)} ${P(x + r, y)} c `;
+    agregar(`${color(relleno)} rg ${d}h f`);
+  }
+
+  // Pedazo de una dona (ángulos en radianes; 0 = derecha, crece en el sentido del reloj)
+  function sectorAnillo(cx, cy, rInterior, rExterior, a0, a1, relleno, borde) {
+    const pasos = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.05));
+    const puntos = [];
+    for (let i = 0; i <= pasos; i++) {
+      const a = a0 + (a1 - a0) * i / pasos;
+      puntos.push([cx + rExterior * Math.cos(a), cy + rExterior * Math.sin(a)]);
+    }
+    for (let i = pasos; i >= 0; i--) {
+      const a = a0 + (a1 - a0) * i / pasos;
+      puntos.push([cx + rInterior * Math.cos(a), cy + rInterior * Math.sin(a)]);
+    }
+    poligono(puntos, relleno, borde);
+  }
+
+  // Círculo completo (para una dona de un solo color: círculo y hueco blanco encima)
+  function circulo(cx, cy, radio, relleno) {
+    const puntos = [];
+    for (let i = 0; i < 90; i++) {
+      const a = (i / 90) * Math.PI * 2;
+      puntos.push([cx + radio * Math.cos(a), cy + radio * Math.sin(a)]);
+    }
+    poligono(puntos, relleno);
   }
 
   // Arma el archivo PDF completo (todo en ASCII, por eso longitud = bytes)
@@ -147,7 +203,7 @@ function crearDocumentoPDF() {
 
   return {
     nuevaPagina, irAPagina, totalPaginas,
-    texto, rectangulo, linea,
+    texto, rectangulo, linea, poligono, rectanguloRedondo, sectorAnillo, circulo,
     anchoTexto, recortar,
     generar
   };

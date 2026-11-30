@@ -1,7 +1,9 @@
 // ============================================================
-//  Mi Caja - registradora para pequeños negocios
+//  Mi Caja (versión 3) - registradora para pequeños negocios
 //  Todo se guarda en el teléfono (localStorage), sin internet.
-//  Archivos: index.html, estilos.css, pdf.js, reporte.js, app.js
+//  Archivos: index.html, estilos.css, pdf.js, reporte.js, app.js, negocio.js
+//  app.js = caja, inventario, historial, fiados, PDF y ajustes
+//  negocio.js = gastos, resurtido, corte de caja y citas
 // ============================================================
 
 const CLAVE_DATOS = "miCajaDatos";
@@ -90,13 +92,24 @@ function estadoInicial() {
       direccion: "",
       mensajePie: "¡Gracias por su preferencia!",
       tema: "profesional",
+      fondoCaja: "",
       configurado: false
     },
     productos: [],
     cuenta: [],
     ventas: [],
-    fiados: []
+    fiados: [],
+    gastos: [],   // { id, concepto, categoria, monto, dia, fecha }
+    cortes: [],   // { id, fecha, dia, fondo, ventas, cobros, gastos, otros, esperado, contado, diferencia, nota }
+    citas: []     // { id, nombre, telefono, servicio, dia, hora, nota, estado: "pendiente" | "atendida" }
   };
+}
+
+// Si los datos vienen de una versión anterior, les faltan listas: se crean vacías
+function asegurarListas() {
+  ["productos", "cuenta", "ventas", "fiados", "gastos", "cortes", "citas"].forEach((clave) => {
+    if (!Array.isArray(estado[clave])) estado[clave] = [];
+  });
 }
 
 let estado = estadoInicial();
@@ -140,6 +153,7 @@ function cargarDatos() {
       const base = estadoInicial();
       estado = { ...base, ...guardado, config: { ...base.config, ...(guardado.config || {}) } };
     }
+    asegurarListas();
   } catch (error) {
     console.error("No se pudieron leer los datos", error);
   }
@@ -218,6 +232,7 @@ function dibujarTodo() {
   dibujarInventario();
   dibujarHistorial();
   dibujarFiados();
+  dibujarNegocio(); // negocio.js
 }
 
 function dibujarEncabezado() {
@@ -277,6 +292,8 @@ document.querySelectorAll(".tab").forEach((boton) => {
       dibujarHistorial();
       dibujarFiados();
     }
+    if (boton.dataset.vista === "caja") dibujarCaja();
+    if (boton.dataset.vista === "mas") dibujarNegocio();
     if (boton.dataset.vista === "ajustes") llenarFormularioConfig();
     window.scrollTo(0, 0);
   });
@@ -328,6 +345,18 @@ function dibujarCaja() {
   if (cobradoHoy > 0) resumen += ` · Cobrado de fiados ${dinero(cobradoHoy)}`;
   if (deudaTotal > 0) resumen += ` · Te deben ${dinero(deudaTotal)}`;
   $("resumenDia").textContent = resumen;
+
+  // Tarjeta grande con el resumen de hoy
+  const fichas = [`${hoy.length} ${hoy.length === 1 ? "cuenta" : "cuentas"}`];
+  if (cobradoHoy > 0) fichas.push(`💵 Cobrado de fiados ${dinero(cobradoHoy)}`);
+  if (deudaTotal > 0) fichas.push(`📒 Te deben ${dinero(deudaTotal)}`);
+  const citasHoy = citasPendientesHoy().length;
+  if (citasHoy > 0) fichas.push(`🗓️ ${citasHoy} ${citasHoy === 1 ? "cita" : "citas"} hoy`);
+  const faltantes = productosPorResurtir().length;
+  if (faltantes > 0) fichas.push(`🛍️ ${faltantes} por resurtir`);
+  $("heroDia").innerHTML = `<small>Vendido hoy</small>
+    <div class="cifra">${dinero(totalHoy)}</div>
+    <div class="fichas">${fichas.map((f) => `<span class="ficha">${f}</span>`).join("")}</div>`;
 
   // Lista de la cuenta actual
   const lista = $("listaCuenta");
@@ -573,7 +602,7 @@ function dibujarInventario() {
       const unidad = p.tipo === "peso" ? "/kg" : "";
       const existencia = (p.stock === null || p.stock === undefined)
         ? "Sin control de existencia"
-        : `Existencia: ${p.stock}${p.tipo === "peso" ? " kg" : ""}`;
+        : `Existencia: ${p.stock}${p.tipo === "peso" ? " kg" : ""}${estaPorResurtir(p) ? " · ⚠️ por resurtir" : ""}`;
       return `<li>
         <div class="info">${escapar(p.nombre)}<small>${dinero(p.precio)}${unidad} · ${existencia}</small></div>
         <button class="secundario mini" data-accion="editar" data-id="${p.id}">Editar</button>
@@ -598,18 +627,21 @@ $("formInventario").addEventListener("submit", (e) => {
   const tipo = $("invTipo").value;
   const textoStock = $("invStock").value;
   const stock = textoStock === "" ? null : parseFloat(textoStock);
+  const textoMinimo = $("invMinimo").value;
+  const minimo = textoMinimo === "" ? null : parseFloat(textoMinimo);
   if (!nombre || isNaN(precio)) return;
 
   if (idEditando) {
     const prod = estado.productos.find((p) => p.id === idEditando);
-    Object.assign(prod, { nombre, precio, tipo, stock });
+    Object.assign(prod, { nombre, precio, tipo, stock, minimo });
   } else {
-    estado.productos.push({ id: Date.now(), nombre, precio, tipo, stock });
+    estado.productos.push({ id: Date.now(), nombre, precio, tipo, stock, minimo });
   }
 
   guardarDatos();
   limpiarFormularioInventario();
   dibujarInventario();
+  dibujarNegocio();
   avisar("Producto guardado ✔");
 });
 
@@ -627,6 +659,7 @@ $("listaInventario").addEventListener("click", async (e) => {
     $("invPrecio").value = prod.precio;
     $("invTipo").value = prod.tipo;
     $("invStock").value = prod.stock ?? "";
+    $("invMinimo").value = prod.minimo ?? "";
     $("tituloFormInv").textContent = "Editar producto";
     $("btnCancelarEdicion").classList.remove("oculto");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -680,6 +713,7 @@ function cumpleFecha(clave) {
 function aniosConMovimientos() {
   const anios = new Set([new Date().getFullYear()]);
   estado.ventas.forEach((v) => anios.add(Number(v.dia.slice(0, 4))));
+  estado.gastos.forEach((g) => anios.add(Number(g.dia.slice(0, 4))));
   estado.fiados.forEach((f) => {
     anios.add(Number(f.dia.slice(0, 4)));
     (f.abonos || []).forEach((a) => anios.add(Number(a.dia.slice(0, 4))));
@@ -1182,7 +1216,9 @@ function generarPDFdelMes(anio, mes) {
   const listaPersonas = [...personas.values()].sort((x, y) => y.apuntado - x.apuntado);
   const pendiente = redondear(fiadosPendientes().reduce((s, f) => s + saldoDe(f), 0));
 
-  if (ventas.length === 0 && listaPersonas.length === 0) {
+  const finanzas = resumenFinanzas(anio, mes); // negocio.js
+
+  if (ventas.length === 0 && listaPersonas.length === 0 && finanzas.gastos.length === 0) {
     avisar("No hay movimientos guardados en ese mes");
     return;
   }
@@ -1199,6 +1235,8 @@ function generarPDFdelMes(anio, mes) {
         cobrado: redondear(listaPersonas.reduce((s, p) => s + p.cobrado, 0)),
         pendiente: pendiente
       },
+      finanzas: finanzas,
+      informe: datosInforme(anio, mes), // informes.js: datos de las gráficas
       colores: temaActual(),
       generadoEn: new Date().toLocaleString("es-MX")
     });
@@ -1369,9 +1407,11 @@ $("archivoRespaldo").addEventListener("change", async (e) => {
 
     const base = estadoInicial();
     estado = { ...base, ...datos, config: { ...base.config, ...(datos.config || {}), configurado: true } };
+    asegurarListas();
     guardarDatos();
     dibujarTodo();
     llenarFormularioConfig();
+    iniciarNegocio();
     avisar("Respaldo restaurado ✔");
   } catch (error) {
     await preguntar({
@@ -1400,6 +1440,7 @@ $("btnBorrarTodo").addEventListener("click", async () => {
   if (!segunda) return;
   estado = estadoInicial();
   guardarDatos();
+  iniciarNegocio();
   dibujarTodo();
   llenarFormularioConfig();
   $("bienNombre").value = "";
@@ -1409,17 +1450,21 @@ $("btnBorrarTodo").addEventListener("click", async () => {
 // ============================================================
 //  Inicio
 // ============================================================
-cargarDatos();
-llenarGiros($("cfgGiro"));
-llenarGiros($("bienGiro"));
-dibujarDonar();
-$("fechaHoy").textContent = new Date().toLocaleDateString("es-MX", {
-  weekday: "long", day: "numeric", month: "long"
-});
-dibujarTodo();
-llenarFormularioConfig();
+// Se llama desde la última línea de negocio.js, cuando ya se cargaron todos los archivos
+function iniciarApp() {
+  cargarDatos();
+  iniciarNegocio(); // negocio.js
+  llenarGiros($("cfgGiro"));
+  llenarGiros($("bienGiro"));
+  dibujarDonar();
+  $("fechaHoy").textContent = new Date().toLocaleDateString("es-MX", {
+    weekday: "long", day: "numeric", month: "long"
+  });
+  dibujarTodo();
+  llenarFormularioConfig();
 
-if (!estado.config.configurado) $("dlgBienvenida").showModal();
+  if (!estado.config.configurado) $("dlgBienvenida").showModal();
 
-// Pide al teléfono que no borre los datos de la app si le falta espacio
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  // Pide al teléfono que no borre los datos de la app si le falta espacio
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+}
